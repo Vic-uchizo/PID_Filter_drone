@@ -1,5 +1,6 @@
 import pandas as pd
 from orangebox import Parser
+import matplotlib.pyplot as plt
 
 #The goal is to rename the variable to call them easier
 COLUMN = {
@@ -56,15 +57,30 @@ COLUMN = {
 }
 
 #getting the data
+if __name__=="__main__":
 
-parser=Parser.load("fichier test/btfl_all_2.bbl")
-headers     = parser.headers        
-field_names = parser.field_names    
-log_count   = parser.reader.log_count  
+    parser=Parser.load("fichier test/btfl_all_2.bbl")
+    headers     = parser.headers        
+    field_names = parser.field_names    
+    log_count   = parser.reader.log_count  
 
-frame_list=[]
-for frame in parser.frames():
-    frame_list.append(frame.data)
+    frame_list=[]
+    for frame in parser.frames():
+        frame_list.append(frame.data)
+    df=pd.DataFrame(frame_list, columns=field_names)
+    #print(df)
+    # print(df.columns)
+    # print(df.loc[2,'axisP[1]'])
 
-df=pd.DataFrame(frame_list, columns=field_names)
-print(df)
+    y1=df.loc[:,'gyroUnfilt[0]']
+    y2=df.loc[:,'gyroADC[0]']
+    x=df.loc[:,'loopIteration']
+    fig,ax=plt.subplots()
+    ax.plot(x,y1,label='gyro non filtre')
+    ax.plot(x,y2,label='gyro filtre')
+    ax.set_xlabel('x')
+    ax.set_ylabel('y')
+    ax.set_title('Gyro')
+    ax.legend()
+    ax.grid()
+    plt.show()
