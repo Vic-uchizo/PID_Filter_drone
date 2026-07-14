@@ -208,6 +208,7 @@ __marimo__/
 
 # image et pdf
 
-.pdf
-.png
-.txt
+*.pdf
+*.png
+*.txt
+courbe/
