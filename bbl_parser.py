@@ -1,6 +1,8 @@
 import pandas as pd
 from orangebox import Parser
 import matplotlib.pyplot as plt
+import numpy as np
+from scipy.fft import rfft, rfftfreq
 
 #The goal is to rename the variable to call them easier
 COLUMN = {
@@ -37,7 +39,7 @@ COLUMN = {
     "axisD[1]": "d_pitch",
     "axisF[0]": "f_roll",
     "axisF[1]": "f_pitch",
-    "axisF[2]": "f_yaw",
+    "axisF[2]": "f_yaw", #feedforward
 
     # Moteurs
     "motor[0]": "motor_0",
@@ -57,24 +59,27 @@ COLUMN = {
 }
 
 #getting the data
-if __name__=="__main__":
-
-    parser=Parser.load("fichier test/btfl_all_2.bbl")
-    headers     = parser.headers        
-    field_names = parser.field_names    
+def mise_en_dataframe(chemin,COLUMN) :
+    parser=Parser.load(chemin)
+    headers     = parser.headers      
+    field_names = parser.field_names  
+    #print(field_names)  
     log_count   = parser.reader.log_count  
 
     frame_list=[]
     for frame in parser.frames():
         frame_list.append(frame.data)
-    df=pd.DataFrame(frame_list, columns=field_names)
-    #print(df)
-    # print(df.columns)
-    # print(df.loc[2,'axisP[1]'])
+    df_donnees=pd.DataFrame(frame_list, columns=field_names)
+    df_donnees.rename(columns=COLUMN, inplace=True)
+    return df_donnees
 
-    y1=df.loc[:,'gyroUnfilt[0]']
-    y2=df.loc[:,'gyroADC[0]']
-    x=df.loc[:,'loopIteration']
+
+
+if __name__=="__main__":
+    df_donnees=mise_en_dataframe("fichier test/btfl_all_2.bbl",COLUMN) 
+    y1=df_donnees.loc[:,'gyro_unfilt_roll']
+    y2=df_donnees.loc[:,'gyro_roll']
+    x=df_donnees.loc[:,'loopIteration']
     fig,ax=plt.subplots()
     ax.plot(x,y1,label='gyro non filtre')
     ax.plot(x,y2,label='gyro filtre')
@@ -83,4 +88,24 @@ if __name__=="__main__":
     ax.set_title('Gyro')
     ax.legend()
     ax.grid()
+    fig.savefig('figure_test.pdf') 
+
+    ##Spectogramme
+    t = df_donnees.loc[:, 'time_us'].values
+    dt = np.median(np.diff(t)) * 1e-6  
+    fs = 1 / dt
+    y = df_donnees.loc[:, 'gyro_roll'].values
+    y = y - np.mean(y)
+
+    N = len(y)
+    freqs = rfftfreq(N, d=dt)
+    magnitude = np.abs(rfft(y)) / N
+
+    fig2, ax2 = plt.subplots()
+    ax2.plot(freqs, magnitude)
+    ax2.set_xlabel('Fréquence (Hz)')
+    ax2.set_ylabel('Magnitude')
+    ax2.set_title('Spectre - gyro roll filtré')
+    ax2.set_xlim(0, 500)
+    ax2.grid()
     plt.show()
