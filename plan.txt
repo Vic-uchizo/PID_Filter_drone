@@ -1,0 +1,27 @@
+Afficher les courbes via matplotlib
+    Courbes importants pour 
+    FIltres : Gyro filtre vs non filtre/ Dterm vs d filtre/ moteur en spectrale
+    PID : Setpoint vs gyro filtre/ P term/ I term/ D term
+        Step response du pid
+
+analyse des courbes et recommandation pid
+interface utilisateur
+
+
+
+
+
+Selon claude pour eRPM
+# Fréquence fondamentale de vibration moteur (1 pale, en Hz)
+# eRPM est souvent en RPM électrique, à diviser par le nb de pôles du moteur si besoin
+nb_pales = 3
+freq_moteur = (df['rpm_0'] / 60) * nb_pales  # en Hz, dans le temps
+
+print(freq_moteur.describe())
+
+
+pour step response, il faut faire une fonction qui detecte les changements brusques de setpoint, et qui nous donne une courbe sur ce moment 
+
+
+Pour les analyses et recommandation, commencer par mettre des flags, style, overshoot eleve, oscillations, filtrage gyro fort. l'utilisateur pourra regrader les courbes correspondantes 
+et tirere ces conclusions, puis donner des recommandations sur ce qu'il faut concretemetn modifier mais avec des pincettes au debut car il faut tester
