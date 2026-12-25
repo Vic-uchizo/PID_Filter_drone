@@ -2,6 +2,7 @@ from bbl_parser import mise_en_dataframe, COLUMN
 import matplotlib.pyplot as plt
 import matplotlib
 import numpy as np
+import pandas as pd
 from scipy.fft import rfft, rfftfreq
 
 
@@ -172,6 +173,81 @@ def courbe_setpoint_gyro(df,type,axe, save_path: str | None = None):
     if save_path is not None:
         fig.savefig(save_path)
 
+    return fig
+
+
+def courbe_multi_lignes(df, title, columns, labels=None, save_path: str | None = None,
+                        xlabel='temps en secondes', ylabel='y') -> matplotlib.figure.Figure:
+    """Trace les colonnes présentes en fonction du temps. Ignore les colonnes absentes.
+    Si aucune colonne n'est présente, retourne une figure vide annotée."""
+    fig, ax = plt.subplots()
+    if df is None or 'time_us' not in getattr(df, 'columns', []):
+        ax.set_title(title)
+        ax.set_xlabel(xlabel)
+        ax.set_ylabel(ylabel)
+        ax.text(0.5, 0.5, 'données absentes', ha='center', va='center',
+                transform=ax.transAxes)
+        ax.grid()
+        if save_path is not None:
+            fig.savefig(save_path)
+        return fig
+    x = pd.to_numeric(df['time_us'], errors='coerce').to_numpy(dtype=float) / 1e6
+    plotted = 0
+    for i, col in enumerate(columns):
+        if col not in df.columns:
+            continue
+        y = pd.to_numeric(df[col], errors='coerce').to_numpy(dtype=float)
+        label = labels[i] if labels is not None and i < len(labels) else col
+        ax.plot(x, y, label=label)
+        plotted += 1
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel(ylabel)
+    ax.set_title(title)
+    if plotted > 0:
+        ax.legend()
+    else:
+        ax.text(0.5, 0.5, 'données absentes', ha='center', va='center',
+                transform=ax.transAxes)
+    ax.grid()
+    if save_path is not None:
+        fig.savefig(save_path)
+    return fig
+
+
+def courbe_erpm_vibration(df, save_path: str | None = None) -> matplotlib.figure.Figure:
+    """Fréquence moteur (Hz) estimée depuis eRPM (abs(eRPM)/60) en fonction du temps.
+    Si aucune colonne eRPM n'est disponible, retourne une figure annotée."""
+    rpm_cols = [f'rpm_{i}' for i in range(4)]
+    fig, ax = plt.subplots()
+    if df is None or 'time_us' not in getattr(df, 'columns', []):
+        ax.set_title('Vibration moteur (eRPM)')
+        ax.set_xlabel('temps en secondes')
+        ax.set_ylabel('Fréquence (Hz)')
+        ax.text(0.5, 0.5, 'données eRPM absentes', ha='center', va='center',
+                transform=ax.transAxes)
+        ax.grid()
+        if save_path is not None:
+            fig.savefig(save_path)
+        return fig
+    x = pd.to_numeric(df['time_us'], errors='coerce').to_numpy(dtype=float) / 1e6
+    plotted = 0
+    for col in rpm_cols:
+        if col not in df.columns:
+            continue
+        y = np.abs(pd.to_numeric(df[col], errors='coerce').to_numpy(dtype=float)) / 60.0
+        ax.plot(x, y, label=col)
+        plotted += 1
+    ax.set_xlabel('temps en secondes')
+    ax.set_ylabel('Fréquence (Hz)')
+    ax.set_title('Vibration moteur (eRPM)')
+    if plotted > 0:
+        ax.legend()
+    else:
+        ax.text(0.5, 0.5, 'données eRPM absentes', ha='center', va='center',
+                transform=ax.transAxes)
+    ax.grid()
+    if save_path is not None:
+        fig.savefig(save_path)
     return fig
 
 def stocker_courbes_filtre(df_donnees):
