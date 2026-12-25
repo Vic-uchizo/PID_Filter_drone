@@ -1,1 +1,3 @@
-#The main file of this project of PID and filter analysis
+from app import main
+if __name__ == "__main__":
+    main()
